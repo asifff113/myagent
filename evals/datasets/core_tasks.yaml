@@ -1,0 +1,38 @@
+# Routing sanity checks. Grow this from YOUR OWN real tasks — routing evals
+# only earn trust when the cases are things you actually ask for.
+cases:
+  - name: route_simple_research_task
+    inputs: "What's the current price of gpt-5.4 per million tokens?"
+    expected_output: { task_type: RESEARCH, complexity: LOW }
+
+  - name: route_comparison_research
+    inputs: "Compare SQLite and Postgres for a single-user desktop app"
+    # LOW: a well-trodden comparison — "lowest complexity that honestly fits"
+    expected_output: { task_type: RESEARCH, complexity: LOW }
+
+  - name: route_creative_task
+    inputs: "Give me five unusual weekend project ideas using a Raspberry Pi"
+    # LOW, not MEDIUM: the router is told to pick the lowest honest complexity,
+    # and pure ideation needs no research/code/review.
+    expected_output: { task_type: CREATIVE, complexity: LOW }
+
+  - name: route_open_ideation
+    inputs: "What's an unconventional angle for a developer-tools newsletter?"
+    expected_output: { task_type: CREATIVE, complexity: LOW }
+
+  - name: route_build_task
+    inputs: "Add retry logic with exponential backoff to the HTTP client"
+    expected_output: { task_type: BUILD, complexity: MEDIUM }
+
+  - name: route_trivial_build
+    inputs: "Rename the variable `x` to `total` in utils.py"
+    expected_output: { task_type: BUILD, complexity: LOW }
+
+  - name: route_review_task
+    inputs: "Review this function and tell me if the error handling is sound"
+    expected_output: { task_type: REVIEW, complexity: LOW }
+
+  - name: route_mixed_task
+    inputs: "Research the best Python rate-limiting library, then integrate it into my API"
+    # MEDIUM: two steps but each routine — HIGH is reserved for genuinely hard work
+    expected_output: { task_type: MIXED, complexity: MEDIUM }

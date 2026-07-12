@@ -1,0 +1,123 @@
+# ============================================================================
+# Model & budget configuration — the ONLY place models are named.
+#
+# Tier model format: "<provider>:<model>", e.g. "openai:gpt-5.4-mini",
+# "openrouter:anthropic/claude-sonnet-5", "anthropic:claude-sonnet-5",
+# "google:gemini-3-flash", "groq:llama-4-maverick".
+# Any provider pydantic-ai supports works out of the box.
+#
+# "fallbacks" are tried in order when the primary model's API errors
+# (or its provider has no key in .env).
+# ============================================================================
+
+[budget]
+total_usd = 120.0
+# Automated calls never push remaining budget below this floor.
+floor_usd = 5.0
+# Any single call estimated above this needs human approval.
+per_call_checkpoint_usd = 0.50
+# Hard token ceiling for one full request (router + specialist + critic).
+request_token_limit = 60000
+
+[workspace]
+# The ONLY directory the Builder/Code agents can read, write, or run commands
+# in. Each subfolder is a selectable "project" on the Code page. Point this at
+# an existing projects folder (absolute path OK) or drop/clone projects into
+# the default ./workspace.
+root = "workspace"
+
+[search]
+# "local"  = free DuckDuckGo search (default — zero per-call cost, works with any provider)
+# "native" = provider's built-in web search (billed per call, higher quality)
+mode = "local"
+
+# Groq is primary (currently the only key in .env). The OpenAI models are kept
+# as fallbacks — they activate automatically if you add OPENAI_API_KEY back.
+# To make OpenAI primary again, swap model <-> first fallback in each tier.
+
+[tiers.nano] # routing, classification — effectively free
+# (8b-instant is cheaper but misroutes; 70b routes reliably and still costs ~$0.0003/call)
+model = "groq:llama-3.3-70b-versatile"
+fallbacks = ["openai:gpt-5.4-nano", "openrouter:openai/gpt-5.4-nano"]
+
+[tiers.mini] # critic, light tasks
+model = "groq:llama-3.3-70b-versatile"
+fallbacks = ["openai:gpt-5.4-mini", "openrouter:openai/gpt-5.4-mini"]
+
+[tiers.mid] # default specialist work (research, creative, builder)
+model = "groq:openai/gpt-oss-120b"
+fallbacks = ["openai:gpt-5.4", "openrouter:openai/gpt-5.4"]
+
+[tiers.frontier] # escalation only — hard bugs, real architecture calls
+model = "groq:openai/gpt-oss-120b"
+fallbacks = ["openai:gpt-5.5", "openrouter:openai/gpt-5.5"]
+
+# ----------------------------------------------------------------------------
+# Providers: which env var holds each provider's key.
+# Add any OpenAI-compatible provider by giving it a base_url — its models are
+# then usable in tiers as "<name>:<model>", e.g. "deepseek:deepseek-chat".
+# ----------------------------------------------------------------------------
+
+[providers.openai]
+env_key = "OPENAI_API_KEY"
+
+[providers.openrouter]
+env_key = "OPENROUTER_API_KEY"
+
+[providers.anthropic]
+env_key = "ANTHROPIC_API_KEY"
+
+[providers.google]
+env_key = "GOOGLE_API_KEY"
+
+# env_key is the NAME of the variable in .env — never paste the key itself here
+# (this file is not gitignored; keys in it would leak with the repo).
+[providers.groq]
+env_key = "GROQ_API_KEY"
+
+# Example custom OpenAI-compatible endpoint (uncomment to use):
+# [providers.deepseek]
+# env_key = "DEEPSEEK_API_KEY"
+# base_url = "https://api.deepseek.com"
+
+# [providers.ollama]
+# env_key = ""              # local server — no key needed
+# base_url = "http://localhost:11434/v1"
+
+# ----------------------------------------------------------------------------
+# Pricing fallback (USD per 1M tokens) — used only when the bundled
+# genai-prices database doesn't know a model. Keyed by bare model name.
+# ----------------------------------------------------------------------------
+
+# Groq prices (approximate — genai-prices is consulted first and usually knows them)
+[pricing."llama-3.1-8b-instant"]
+input = 0.05
+output = 0.08
+
+[pricing."llama-3.3-70b-versatile"]
+input = 0.59
+output = 0.79
+
+[pricing."gpt-oss-120b"]
+input = 0.15
+output = 0.75
+
+[pricing."gpt-5.4-nano"]
+input = 0.20
+cached_input = 0.02
+output = 1.25
+
+[pricing."gpt-5.4-mini"]
+input = 0.75
+cached_input = 0.075
+output = 4.50
+
+[pricing."gpt-5.4"]
+input = 2.50
+cached_input = 0.25
+output = 15.00
+
+[pricing."gpt-5.5"]
+input = 5.00
+cached_input = 0.50
+output = 30.00
